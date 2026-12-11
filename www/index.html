@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Prayer Times">
+<meta name="theme-color" content="#8A1538">
+<title>Qatar Prayer Times</title>
+<meta name="claude:search" content="Prayer times for Qatar. Shows today's Fajr, Sunrise, Dhuhr, Asr, Maghrib and Isha for Doha and other Qatari cities, with a live countdown to the next prayer, Hijri date, iqamah times, and English or Arabic labels. Works like a salah timetable or azan app.">
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F2EFF0;--surface:#FFFFFF;--ink:#2A1520;--muted:#7A6670;--line:#E2DADD;--accent:#8A1538;--accent-ink:#FFFFFF;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#180D13;--surface:#251620;--ink:#F3E9ED;--muted:#A58F9A;--line:#3A2630;--accent:#D8587F;--accent-ink:#180D13;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#180D13;--surface:#251620;--ink:#F3E9ED;--muted:#A58F9A;--line:#3A2630;--accent:#D8587F;--accent-ink:#180D13;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Readex Pro",system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;line-height:1.5}
+main{max-width:30rem;margin:0 auto;padding:1.25rem 1rem 2.5rem}
+.top{flex-wrap:wrap;display:flex;gap:.5rem;align-items:center;justify-content:space-between;margin-bottom:1.5rem}
+select,button{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:.6rem;padding:.45rem .7rem;cursor:pointer}
+select:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.top span{display:flex;gap:.5rem}
+.hero{background:var(--accent);color:var(--accent-ink);border-radius:1.25rem;padding:1.5rem 1.25rem 1.4rem;margin-bottom:1.25rem}
+.hero small{display:block;opacity:.8;font-size:.9rem}
+.hero .name{font-size:3rem;font-weight:600;line-height:1.1;margin:.2rem 0 .1rem}
+.hero .at{font-size:1.15rem;opacity:.9}
+.hero .count{margin-top:1rem;font-size:1.5rem;font-weight:300;font-variant-numeric:tabular-nums}
+.datebar{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-bottom:.75rem}
+.datebar div{text-align:center;flex:1}
+.datebar b{display:block;font-weight:500}
+.datebar span{color:var(--muted);font-size:.9rem}
+ul{list-style:none;margin:0;padding:0;background:var(--surface);border:1px solid var(--line);border-radius:1rem;overflow:hidden}
+li{display:grid;grid-template-columns:1fr 5.6rem 5.6rem;align-items:center;gap:.5rem;padding:.95rem 1.1rem;border-bottom:1px solid var(--line);font-size:1.1rem}
+li:last-child{border-bottom:0}
+li time{font-variant-numeric:tabular-nums;font-weight:500;text-align:end}
+li.head{color:var(--muted);font-size:.85rem;padding:.6rem 1.1rem}
+li.head span:not(:first-child){text-align:end}
+.set{margin-top:1rem;background:var(--surface);border:1px solid var(--line);border-radius:1rem;padding:.7rem 1.1rem}
+.set summary{cursor:pointer}
+.set label{display:flex;justify-content:space-between;align-items:center;padding:.4rem 0}
+.set input{width:4.5rem;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:.5rem;padding:.3rem .5rem}
+li.minor{color:var(--muted);font-size:1rem}
+li.next{border-inline-start:4px solid var(--accent);padding-inline-start:calc(1.1rem - 4px);font-weight:600}
+li.done:not(.next){opacity:.5}
+.note{color:var(--muted);font-size:.82rem;margin-top:1rem}
+@media (max-width:380px){li{grid-template-columns:1fr 4.7rem 4.7rem;font-size:1rem;padding-inline:.8rem}.hero .name{font-size:2.5rem}}
+@media (prefers-reduced-motion:no-preference){button{transition:background .15s}}
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <select id="city" aria-label="City"></select>
+    <span><button id="a2hs" type="button" hidden></button><button id="lang" type="button">العربية</button></span>
+  </div>
+  <section class="hero" aria-live="polite">
+    <small id="nextLabel"></small>
+    <div class="name" id="nextName"></div>
+    <div class="at" id="nextAt"></div>
+    <div class="count" id="count"></div>
+  </section>
+  <div class="datebar">
+    <button id="prev" type="button" aria-label="Previous day">‹</button>
+    <div><b id="greg"></b><span id="hijri"></span></div>
+    <button id="next" type="button" aria-label="Next day">›</button>
+  </div>
+  <ul id="list"></ul>
+  <details class="set"><summary id="setTitle"></summary><div id="setBody"></div></details>
+  <div class="set" id="a2hsHelp" hidden><b id="a2hsTitle"></b><p id="a2hsText"></p></div>
+  <p class="note" id="note"></p>
+</main>
+<script>
+(function(){
+var TZ=3;
+var CITIES={doha:["Doha","الدوحة",25.2854,51.5310],rayyan:["Al Rayyan","الريان",25.2919,51.4244],wakrah:["Al Wakrah","الوكرة",25.1715,51.6034],khor:["Al Khor","الخور",25.6804,51.5058],umsalal:["Umm Salal","أم صلال",25.4085,51.3999],dukhan:["Dukhan","دخان",25.4239,50.7886]};
+var PR=[["fajr","Fajr","الفجر"],["sunrise","Sunrise","الشروق"],["dhuhr","Dhuhr","الظهر"],["asr","Asr","العصر"],["maghrib","Maghrib","المغرب"],["isha","Isha","العشاء"]];
+var T={en:{next:"Next prayer",at:"at",left:"remaining",tomorrow:"tomorrow",today:"Today",note:"Calculated times (Fajr 18°, Isha 90 min after Maghrib, standard Asr). They can differ by a minute or two from the Ministry of Awqaf timetable. Iqamah gaps are typical defaults you can edit below, since each mosque sets its own.",prev:"Previous day",nx:"Next day",adhan:"Adhan",a2hs:"Add to Home Screen",ios:"In Safari, tap the Share button, then choose Add to Home Screen.",and:"In Chrome, tap the ⋮ menu, then choose Add to Home screen (or Install app).",oth:"Open this page in your phone's browser, then use its menu to add it to your home screen.",iq:"Iqamah",iqSet:"Edit iqamah (minutes after adhan)",min:"min",toggle:"العربية"},
+ar:{next:"الصلاة القادمة",at:"عند",left:"متبقي",tomorrow:"غدًا",today:"اليوم",note:"أوقات محسوبة (الفجر 18°، العشاء بعد المغرب بـ 90 دقيقة، العصر القياسي). قد تختلف بدقيقة أو دقيقتين عن تقويم وزارة الأوقاف. فترات الإقامة افتراضية تقريبية ويمكنك تعديلها أدناه، فلكل مسجد توقيته.",prev:"اليوم السابق",nx:"اليوم التالي",adhan:"الأذان",a2hs:"إضافة إلى الشاشة الرئيسية",ios:"في سفاري، اضغط زر المشاركة ثم اختر «إضافة إلى الشاشة الرئيسية».",and:"في كروم، اضغط قائمة ⋮ ثم اختر «إضافة إلى الشاشة الرئيسية» أو «تثبيت التطبيق».",oth:"افتح هذه الصفحة في متصفح هاتفك ثم أضفها إلى الشاشة الرئيسية من قائمة المتصفح.",iq:"الإقامة",iqSet:"تعديل الإقامة (دقائق بعد الأذان)",min:"د",toggle:"English"}};
+var st={lang:"en",city:"doha",off:0,iq:{fajr:25,dhuhr:20,asr:20,maghrib:10,isha:20}};
+try{var s=JSON.parse(localStorage.getItem("qpt")||"{}");if(s.lang)st.lang=s.lang;if(CITIES[s.city])st.city=s.city;if(s.iq)for(var q in st.iq){var v=+s.iq[q];if(v>=0&&v<=90)st.iq[q]=v}}catch(e){}
+function save(){try{localStorage.setItem("qpt",JSON.stringify({lang:st.lang,city:st.city,iq:st.iq}))}catch(e){}}
+var R=Math.PI/180,D=180/Math.PI;
+function fix(a,b){a=a-b*Math.floor(a/b);return a<0?a+b:a}
+function jdate(y,m,d){if(m<=2){y--;m+=12}var A=Math.floor(y/100),B=2-A+Math.floor(A/4);return Math.floor(365.25*(y+4716))+Math.floor(30.6001*(m+1))+d+B-1524.5}
+function sun(jd){var d=jd-2451545,g=fix(357.529+.98560028*d,360),q=fix(280.459+.98564736*d,360),L=fix(q+1.915*Math.sin(g*R)+.02*Math.sin(2*g*R),360),e=23.439-3.6e-7*d,ra=Math.atan2(Math.cos(e*R)*Math.sin(L*R),Math.cos(L*R))*D/15;return{decl:Math.asin(Math.sin(e*R)*Math.sin(L*R))*D,eqt:q/15-fix(ra,24)}}
+function calc(y,m,d,lat,lng){
+ var jd=jdate(y,m,d)-lng/360,mid=12-sun(jd+.5).eqt;
+ function ang(a,h,ccw){var p=sun(jd+h/24),v=(-Math.sin(a*R)-Math.sin(p.decl*R)*Math.sin(lat*R))/(Math.cos(p.decl*R)*Math.cos(lat*R));var t=Math.acos(Math.max(-1,Math.min(1,v)))*D/15;return mid+(ccw?-t:t)}
+ function asr(h){var p=sun(jd+h/24),a=-Math.atan(1/(1+Math.tan(Math.abs(lat-p.decl)*R)))*D;return ang(a,h,false)}
+ var h={fajr:ang(18,5,true),sunrise:ang(.833,6,true),dhuhr:mid,asr:asr(15),maghrib:ang(.833,18,false)};
+ h.isha=h.maghrib+1.5;
+ var base=Date.UTC(y,m-1,d),out={};
+ for(var k in h)out[k]=base+(h[k]+TZ-lng/15-TZ)*36e5;
+ return out}
+function qatarToday(){var p=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Qatar",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date()).split("-");return[+p[0],+p[1],+p[2]]}
+function dayTimes(off){var t=qatarToday(),dt=new Date(Date.UTC(t[0],t[1]-1,t[2]+off)),c=CITIES[st.city];return{date:dt,t:calc(dt.getUTCFullYear(),dt.getUTCMonth()+1,dt.getUTCDate(),c[2],c[3])}}
+function iqt(ms,k){return Math.round(ms/6e4)*6e4+st.iq[k]*6e4}
+function loc(){return st.lang==="ar"?"ar-QA-u-nu-latn":"en-GB"}
+function fmt(ms){return new Intl.DateTimeFormat(loc(),{timeZone:"Asia/Qatar",hour:"numeric",minute:"2-digit",hour12:true}).format(new Date(Math.round(ms/6e4)*6e4))}
+var $=function(i){return document.getElementById(i)};
+function nextPrayer(){
+ var now=Date.now(),a=dayTimes(0).t,keys=["fajr","dhuhr","asr","maghrib","isha"];
+ for(var i=0;i<keys.length;i++){if(Math.round(a[keys[i]]/6e4)*6e4>now)return{k:keys[i],ms:a[keys[i]],tmr:false}}
+ var b=dayTimes(1).t;return{k:"fajr",ms:b.fajr,tmr:true}}
+function name(k){for(var i=0;i<PR.length;i++)if(PR[i][0]===k)return PR[i][st.lang==="ar"?2:1]}
+function render(){
+ var L=T[st.lang],n=nextPrayer(),day=dayTimes(st.off),now=Date.now();
+ document.documentElement.lang=st.lang;document.documentElement.dir=st.lang==="ar"?"rtl":"ltr";
+ $("lang").textContent=L.toggle;$("a2hs").textContent=L.a2hs;$("a2hsTitle").textContent=L.a2hs;if(!$("a2hsHelp").hidden)$("a2hsText").textContent=helpText();$("prev").setAttribute("aria-label",L.prev);$("next").setAttribute("aria-label",L.nx);
+ $("prev").textContent=st.lang==="ar"?"›":"‹";$("next").textContent=st.lang==="ar"?"‹":"›";
+ $("nextLabel").textContent=L.next;$("nextName").textContent=name(n.k);
+ $("nextAt").textContent=L.at+" "+fmt(n.ms)+(n.tmr?" · "+L.tomorrow:"")+" · "+L.iq+" "+fmt(iqt(n.ms,n.k));
+ $("greg").textContent=new Intl.DateTimeFormat(loc(),{timeZone:"UTC",weekday:"long",day:"numeric",month:"long",year:"numeric"}).format(day.date);
+ $("hijri").textContent=new Intl.DateTimeFormat(st.lang==="ar"?"ar-QA-u-ca-islamic-umalqura-nu-latn":"en-u-ca-islamic-umalqura",{timeZone:"UTC",day:"numeric",month:"long",year:"numeric"}).format(day.date);
+ $("note").textContent=L.note;
+ var html='<li class="head"><span></span><span>'+L.adhan+'</span><span>'+L.iq+'</span></li>';
+ PR.forEach(function(p){var k=p[0],isNext=st.off===0&&!n.tmr&&n.k===k||(st.off===1&&n.tmr&&n.k===k&&false);
+  var done=st.off===0&&Math.round(day.t[k]/6e4)*6e4<=now;
+  html+='<li class="'+(k==="sunrise"?"minor ":"")+(isNext?"next ":"")+(done?"done":"")+'"><span>'+p[st.lang==="ar"?2:1]+'</span><time>'+fmt(day.t[k])+'</time><time>'+(k==="sunrise"?"–":fmt(iqt(day.t[k],k)))+'</time></li>'});
+ $("list").innerHTML=html;tick()}
+function tick(){var n=nextPrayer(),s=Math.max(0,Math.floor((n.ms-Date.now())/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60),c=s%60;
+ $("count").textContent=h+":"+String(m).padStart(2,"0")+":"+String(c).padStart(2,"0")+" "+T[st.lang].left;
+ if(s===0)render()}
+function buildSet(){var L=T[st.lang];$("setTitle").textContent=L.iqSet;var h="";PR.forEach(function(p){if(p[0]==="sunrise")return;h+='<label><span>'+p[st.lang==="ar"?2:1]+'</span><span><input type="number" min="0" max="90" inputmode="numeric" data-k="'+p[0]+'" value="'+st.iq[p[0]]+'"> '+L.min+'</span></label>'});$("setBody").innerHTML=h;var ins=$("setBody").querySelectorAll("input");for(var i=0;i<ins.length;i++)ins[i].onchange=function(){var v=Math.round(+this.value);if(!(v>=0&&v<=90))v=st.iq[this.dataset.k];st.iq[this.dataset.k]=v;this.value=v;save();render()}}
+var dp=null,standalone=(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone;
+window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();dp=e});
+function helpText(){var L=T[st.lang],ua=navigator.userAgent;return /iPhone|iPad|iPod/i.test(ua)?L.ios:/Android/i.test(ua)?L.and:L.oth}
+$("a2hs").hidden=!!standalone||!!window.Capacitor;
+$("a2hs").onclick=function(){if(dp){dp.prompt();dp=null;return}var h=$("a2hsHelp");h.hidden=!h.hidden;$("a2hsText").textContent=helpText()};
+var sel=$("city");
+function fillCities(){sel.innerHTML="";for(var k in CITIES){var o=document.createElement("option");o.value=k;o.textContent=CITIES[k][st.lang==="ar"?1:0];sel.appendChild(o)}sel.value=st.city}
+sel.onchange=function(){st.city=sel.value;save();render()};
+$("lang").onclick=function(){st.lang=st.lang==="en"?"ar":"en";save();fillCities();buildSet();render()};
+$("prev").onclick=function(){st.off=Math.max(-30,st.off-1);render()};
+$("next").onclick=function(){st.off=Math.min(30,st.off+1);render()};
+fillCities();buildSet();render();setInterval(tick,1000);
+setInterval(function(){var t=qatarToday();if(st.off===0)render()},60000);
+})();
+</script>
+</body>
+</html>
